@@ -37,6 +37,7 @@ public class MainActivity extends Activity {
     private TextToSpeech voice;
     private boolean voiceReady;
     private String toSay;
+    private String wanted;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -56,6 +57,11 @@ public class MainActivity extends Activity {
                 if ("https".equals(uri.getScheme()) && HOST.equals(uri.getHost()) && uri.getPath() != null && uri.getPath().startsWith(PATH)) return false;
                 if ("https".equals(uri.getScheme())) open(uri);
                 return true; // Nothing but the plan itself opens inside the app.
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                openWanted();
             }
 
             @Override
@@ -85,7 +91,17 @@ public class MainActivity extends Activity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        if (intent.hasExtra("tab")) web.evaluateJavascript("window.openTab&&openTab('" + tab(intent) + "')", null);
+        if (!intent.hasExtra("tab")) return;
+        wanted = tab(intent);
+        openWanted();
+    }
+
+    /** Android may have closed the page in the background. Then this runs again once the page is back. */
+    private void openWanted() {
+        String tab = wanted;
+        if (tab != null) web.evaluateJavascript("window.openTab?(openTab('" + tab + "'),1):0", done -> {
+            if ("1".equals(done) && tab.equals(wanted)) wanted = null;
+        });
     }
 
     private boolean notificationsOn() {
