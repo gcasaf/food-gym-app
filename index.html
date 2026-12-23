@@ -247,7 +247,7 @@ const MORE='<b>200 kcal extra today:</b> two slices of bread or a large potato.'
 
 /* ---------- Views ---------- */
 const dishArt='<div class="dish" aria-hidden="true"><div style="background:radial-gradient(circle at 34% 38%,#b5651d 0 26%,transparent 27%),repeating-linear-gradient(62deg,#f2b632 0 7px,#d9931a 7px 10px)"></div></div>';
-const update=()=>APP&&(can('version')?APP.version():1)<APPV?`<section class="band sun"><div class="in"><h3>There is a new version of the app</h3><p style="margin:8px 0 14px">Tap the button, open the downloaded file and confirm the update. Your data stays.</p><a class="btn" href="${APK}" target="_blank" rel="noopener">Download it</a></div></section>`:'';
+const update=()=>APP&&(can('version')?APP.version():1)<APPV?`<section class="band sun"><div class="in"><h3>There is a new version of the app</h3><p style="margin:8px 0 14px">${can('version')?'Tap the button, open the downloaded file and confirm the update. Your data stays.':'Just this once, the old app has to go first. Save a backup in the settings, download the new app, uninstall this one, install the new one and load the backup. Later updates keep your data.'}</p>${can('version')?'':'<button class="btn lite" data-go="setup" style="margin:0 8px 8px 0">Save a backup</button>'}<a class="btn" href="${APK}" target="_blank" rel="noopener">Download it</a></div></section>`:'';
 const club=()=>CLUB?`Workout at ${CLUB.n}`:'Workout';
 const views={
 day(){const n=now(),{w,d}=V,N=ws(w)+d,plan=L.plate==='plan',T=tok(N),c=cyc(w),l=Days.lunch(N),c0=Days.ch(N),out=T==='away'||T==='out'||(T==='solo'&&plan),treat=T==='away'||T==='out'||T==='solo',gym=gymOn(N),isToday=N===today(),more=plan&&N>=S0?tuned().k:0,b=boxOf(T);
