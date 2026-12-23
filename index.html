@@ -11,8 +11,9 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700;800&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#190710);--ink:light-dark(#2b0a1a,#fbeaf0);--soft:light-dark(#6d4a5a,#cfa9b9);--line:light-dark(#ead9e0,#47202f);--beet:light-dark(#6b0f3b,#7d1546);--sun:light-dark(#ffe59c,#4a3806);--fish:light-dark(#ffd3c6,#552114);--card:light-dark(#fff,#260d19);--hot:#ff6a4a;--mach:light-dark(#c8927f,#94553f);--p:#f0664a;--c:#e9a91c;--v:#4c9a3b}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;--bg:#fff;--ink:#2b0a1a;--soft:#6d4a5a;--line:#ead9e0;--beet:#6b0f3b;--sun:#ffe59c;--fish:#ffd3c6;--card:#fff;--hot:#ff6a4a;--mach:#c8927f;--p:#f0664a;--c:#e9a91c;--v:#4c9a3b}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#190710;--ink:#fbeaf0;--soft:#cfa9b9;--line:#47202f;--beet:#7d1546;--sun:#4a3806;--fish:#552114;--card:#260d19;--mach:#94553f}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#190710;--ink:#fbeaf0;--soft:#cfa9b9;--line:#47202f;--beet:#7d1546;--sun:#4a3806;--fish:#552114;--card:#260d19;--mach:#94553f}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Onest,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 h1,h2,h3,p,ul,ol{margin:0}h2{font-size:30px;line-height:1.08;font-weight:800;letter-spacing:-.02em;text-wrap:balance}h3{font-size:21px;line-height:1.15;font-weight:800;letter-spacing:-.01em}
