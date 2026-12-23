@@ -19,13 +19,23 @@ def tap(t,wait=2,scrolls=0):
         p=find(t)
         if p and p[1]<2230:adb('shell','input','tap',*map(str,p));time.sleep(wait);print('tapped',t,p,flush=True);return True
         if i<scrolls:adb('shell','input','swipe','540','1500','540','800','400');time.sleep(1.5)
-    print('NOT FOUND',t,[n.get('text') or n.get('content-desc') for n in nodes()][:60],flush=True);return False
+    print('NOT FOUND',t,[n.get('text') or n.get('content-desc') for n in nodes() if n.get('text') or n.get('content-desc')][:25],flush=True);return False
 def shot(n):open(f'shots/{n}.png','wb').write(adb('exec-out','screencap','-p',b=True))
 def notes():
+    x=''.join(b for b in re.split(r'(?=NotificationRecord\()',adb('shell','dumpsys','notification','--noredact')) if 'pkg=io.github.gcasaf' in b[:200]);return re.findall(r'android\.(?:title|bigText)=\w+ \((.*?)\)\n',x)
     x=adb('shell','dumpsys','notification','--noredact');return re.findall(r'android\.(?:title|text|bigText)=\w+ \((.*?)\)\n',x[:x.find('Snoozed')] if 'Snoozed' in x else x)
 def alarm():return [l.strip() for l in adb('shell','dumpsys','alarm').split('\n') if 'foodgym' in l][:6]
 A='io.github.gcasaf.foodgym'
-def start(w=8):adb('shell','am','start','-W','-n',A+'/.MainActivity');time.sleep(w)
+def front():return ' '.join(l.strip() for l in adb('shell','dumpsys','activity','activities').split('\n') if 'ResumedActivity' in l)[:160]
+def start(w=8):
+    for i in range(3):
+        print('start:',adb('shell','am','start','-W','-n',A+'/.MainActivity').strip().replace('\n',' | '),flush=True);time.sleep(w)
+        for _ in range(15):
+            if find('Settings'):break
+            time.sleep(3)
+        print('in front:',front(),flush=True)
+        if A in front():return
+    print(adb('logcat','-b','crash','-d')[-3000:],adb('logcat','-d','-t','4000','ActivityManager:V','ActivityTaskManager:V','WindowManager:I','*:S')[-3000:],flush=True)
 step=sys.argv[1]
 if step=='first':
     start(25);shot('1-day');tap('Settings');tap('Turn on',4);shot('2-ask');tap('Allow',4);shot('3-on');tap('Send a test',3,3);print('notes',notes());adb('shell','cmd','statusbar','expand-notifications');time.sleep(3);shot('4-shade');tap('Reminders work',4);shot('5-after-tap')
@@ -34,7 +44,7 @@ if step=='ring':
     adb('root');time.sleep(5);adb('wait-for-device');adb('shell','settings','put','global','auto_time','0');adb('shell','setprop','persist.sys.timezone','Europe/Tallinn')
     start(6);adb('shell','input','keyevent','HOME');adb('shell','date','011507582027.00');adb('shell','am','broadcast','-a','android.intent.action.TIME_SET');time.sleep(3);print('date',adb('shell','date').strip(),'alarm',alarm())
     adb('shell','am','kill',A);print('process',adb('shell','pidof',A).strip() or 'not running')
-    for i in range(30):
+    for i in range(45):
         time.sleep(20);n=notes()
         if any('morning' in x.lower() for x in n):break
     print('after',adb('shell','date').strip(),notes());adb('shell','cmd','statusbar','expand-notifications');time.sleep(3);shot('9-reminder');tap('This morning',6);shot('10-opened')
