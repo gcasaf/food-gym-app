@@ -17,7 +17,7 @@ def find(t):
 def tap(t,wait=2,scrolls=0):
     for i in range(scrolls+1):
         p=find(t)
-        if p and p[1]<2230:adb('shell','input','tap',*map(str,p));time.sleep(wait);print('tapped',t,p,flush=True);return True
+        if p and p[1]<(2150 if scrolls else 2330):adb('shell','input','tap',*map(str,p));time.sleep(wait);print('tapped',t,p,flush=True);return True
         if i<scrolls:adb('shell','input','swipe','540','1500','540','800','400');time.sleep(1.5)
     print('NOT FOUND',t,[n.get('text') or n.get('content-desc') for n in nodes() if n.get('text') or n.get('content-desc')][:25],flush=True);return False
 def shot(n):open(f'shots/{n}.png','wb').write(adb('exec-out','screencap','-p',b=True))
@@ -39,10 +39,10 @@ def start(w=8):
 step=sys.argv[1]
 if step=='first':
     start(25);shot('1-day');tap('Settings');tap('Turn on',4);shot('2-ask');tap('Allow',4);shot('3-on');tap('Send a test',3,3);print('notes',notes());adb('shell','cmd','statusbar','expand-notifications');time.sleep(3);shot('4-shade');tap('Reminders work',4);shot('5-after-tap')
-    print('alarm',alarm());tap('Recipes');tap('Tortilla de patatas.*|.*Tortilla.*',3,4);tap('Start cooking, step by step',3);tap('Voice off',4);shot('6-cook');tap('Start',3);shot('7-step');adb('shell','input','keyevent','BACK');time.sleep(2);shot('8-back')
+    print('alarm',alarm());tap('Recipes');tap('.*Turkey chilli with rice.*',3,6);tap('Start cooking, step by step',3);tap('Voice off',4);shot('6-cook');tap('Start',3);shot('7-step');adb('shell','input','keyevent','BACK');time.sleep(2);shot('8-back')
 if step=='ring':
     adb('root');time.sleep(5);adb('wait-for-device');adb('shell','settings','put','global','auto_time','0');adb('shell','setprop','persist.sys.timezone','Europe/Tallinn')
-    start(6);adb('shell','input','keyevent','HOME');adb('shell','date','011507582027.00');adb('shell','am','broadcast','-a','android.intent.action.TIME_SET');time.sleep(3);print('date',adb('shell','date').strip(),'alarm',alarm())
+    start(6);adb('shell','input','keyevent','HOME');adb('shell','date','011509582027.00');adb('shell','am','broadcast','-a','android.intent.action.TIME_SET');time.sleep(3);print('date',adb('shell','date').strip(),'alarm',alarm())
     adb('shell','am','kill',A);print('process',adb('shell','pidof',A).strip() or 'not running')
     for i in range(45):
         time.sleep(20);n=notes()
