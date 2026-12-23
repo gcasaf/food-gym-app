@@ -47,7 +47,7 @@ if step=='ring':
     for i in range(45):
         time.sleep(20);n=notes()
         if any('morning' in x.lower() for x in n):break
-    print('after',adb('shell','date').strip(),notes());adb('shell','cmd','statusbar','expand-notifications');time.sleep(3);shot('9-reminder');tap('This morning',6);shot('10-opened')
+    print('after',adb('shell','date').strip(),notes());adb('shell','cmd','statusbar','expand-notifications');time.sleep(3);shot('9-reminder');tap('This morning',12);shot('10-opened');print('opened on:',[n.get('text') for n in nodes() if re.match('Today',n.get('text',''))])
 if step=='boot':
     adb('reboot');time.sleep(15);adb('wait-for-device','shell','while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done');time.sleep(40);print('after restart',adb('shell','date').strip(),'alarm',alarm())
 if step=='update':
