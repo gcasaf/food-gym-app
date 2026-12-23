@@ -468,7 +468,7 @@ document.addEventListener('submit',e=>{e.preventDefault();const F=e.target.id;
 const fromHash=()=>{let h=location.hash.slice(1);const c=h.match(/^join-([a-z0-9]{32})$/);if(c&&WEB){if(L.house!==c[1]){V.join=L.invite=c[1];keep()}h='setup';try{history.replaceState(null,'','#setup')}catch{}}return views[h]?h:null};
 addEventListener('hashchange',()=>{const h=fromHash();if(h&&(h!==V.tab||V.join)){V.tab=h;draw();scrollTo(0,0)}});
 let rw=0;const ro=new ResizeObserver(()=>{if(innerWidth!==rw){rw=innerWidth;chart()}});ro.observe(document.body);
-let seen=today();document.addEventListener('visibilitychange',()=>{if(document.hidden)return;wake(true);if(today()!==seen){seen=today();const n=now();V.w=n.w;V.d=n.d;V.sw=null;calm()}else if(can('reminders')&&V.tab==='setup')calm()});
+let seen=today();document.addEventListener('visibilitychange',()=>{if(document.hidden)return;wake(true);sendReminders();if(today()!==seen){seen=today();const n=now();V.w=n.w;V.d=n.d;V.sw=null;calm()}else if(can('reminders')&&V.tab==='setup')calm()});
 const boot=s=>{if(s&&typeof s==='object')for(const k of['tab','w','d','sw','rf','q','hide','phase','kg','date','ex','exp','note'])if(k in s)V[k]=s[k];V.tab=fromHash()||(views[V.tab]?V.tab:'day');draw()};
 connect();boot(window.claude?.hot?.data);
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
