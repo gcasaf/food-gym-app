@@ -1,11 +1,15 @@
 package io.github.gcasaf.foodgym;
 
 import android.app.Activity;
+import android.app.NotificationManager;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
+import android.speech.tts.TextToSpeech;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
@@ -17,17 +21,22 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 
 /** Shows the food and gym plan website full screen. The site itself keeps working offline after the first visit. */
 public class MainActivity extends Activity {
     private static final String HOST = "gcasaf.github.io";
     private static final String PATH = "/food-gym-app/";
     private static final String HOME = "https://" + HOST + PATH;
-    private static final int PICK = 1, SAVE = 2;
+    private static final int PICK = 1, SAVE = 2, ALLOW = 3;
+    private static final String NOTIFY = "android.permission.POST_NOTIFICATIONS";
 
     private WebView web;
     private ValueCallback<Uri[]> picker;
     private String toSave;
+    private TextToSpeech voice;
+    private boolean voiceReady;
+    private String toSay;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -64,7 +73,56 @@ public class MainActivity extends Activity {
             }
         });
         setContentView(web);
-        if (state == null || web.restoreState(state) == null) web.loadUrl(HOME);
+        if (state == null || web.restoreState(state) == null) web.loadUrl(HOME + "#" + tab(getIntent()));
+    }
+
+    /** The part of the plan that a tapped reminder is about. */
+    private static String tab(Intent intent) {
+        String tab = intent == null ? null : intent.getStringExtra("tab");
+        return tab != null && tab.matches("[a-z]{1,10}") ? tab : "day";
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (intent.hasExtra("tab")) web.evaluateJavascript("window.openTab&&openTab('" + tab(intent) + "')", null);
+    }
+
+    private boolean notificationsOn() {
+        return getSystemService(NotificationManager.class).areNotificationsEnabled();
+    }
+
+    private void askForNotifications() {
+        android.content.SharedPreferences memory = getSharedPreferences("app", MODE_PRIVATE);
+        boolean canAsk = Build.VERSION.SDK_INT >= 33 && checkSelfPermission(NOTIFY) != android.content.pm.PackageManager.PERMISSION_GRANTED
+                && (!memory.getBoolean("asked", false) || shouldShowRequestPermissionRationale(NOTIFY));
+        if (canAsk) {
+            memory.edit().putBoolean("asked", true).apply();
+            requestPermissions(new String[] {NOTIFY}, ALLOW);
+        } else if (!notificationsOn()) {
+            start(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()), ALLOW);
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] names, int[] results) {
+        if (code == ALLOW) web.evaluateJavascript("window.onAllowed&&onAllowed()", null);
+    }
+
+    private void say(String text) {
+        toSay = text;
+        if (voice == null) {
+            voice = new TextToSpeech(this, status -> runOnUiThread(() -> {
+                voiceReady = status == TextToSpeech.SUCCESS;
+                if (voiceReady) {
+                    voice.setLanguage(Locale.UK);
+                    say(toSay);
+                }
+            }));
+        } else if (voiceReady) {
+            if (text.isEmpty()) voice.stop();
+            else voice.speak(text, TextToSpeech.QUEUE_FLUSH, null, "step");
+        }
     }
 
     private void open(Uri uri) {
@@ -92,6 +150,8 @@ public class MainActivity extends Activity {
         if (code == PICK && picker != null) {
             picker.onReceiveValue(uri == null ? null : new Uri[] {uri});
             picker = null;
+        } else if (code == ALLOW) {
+            web.evaluateJavascript("window.onAllowed&&onAllowed()", null);
         } else if (code == SAVE && uri != null && toSave != null) {
             try (OutputStream out = getContentResolver().openOutputStream(uri)) {
                 out.write(toSave.getBytes(StandardCharsets.UTF_8));
@@ -119,11 +179,12 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (voice != null) voice.shutdown();
         web.destroy();
         super.onDestroy();
     }
 
-    /** The three things that a page cannot do by itself inside an app. */
+    /** What the page cannot do by itself inside an app. */
     private class Bridge {
         @JavascriptInterface
         public void save(String name, String text) {
@@ -131,6 +192,46 @@ public class MainActivity extends Activity {
                 toSave = text;
                 start(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json").putExtra(Intent.EXTRA_TITLE, name), SAVE);
             });
+        }
+
+        @JavascriptInterface
+        public int version() {
+            try {
+                return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
+            } catch (Exception e) {
+                return 0;
+            }
+        }
+
+        @JavascriptInterface
+        public boolean allowed() {
+            return notificationsOn();
+        }
+
+        @JavascriptInterface
+        public void askAllowed() {
+            runOnUiThread(MainActivity.this::askForNotifications);
+        }
+
+        /** [{t: time in ms, h: title, b: text, g: tab}], everything that is still to come. Replaces the earlier list. */
+        @JavascriptInterface
+        public void reminders(String json) {
+            Reminders.store(getApplicationContext(), json);
+        }
+
+        @JavascriptInterface
+        public void test() {
+            Reminders.show(getApplicationContext(), 1, "Reminders work", "This is how they look. Tap to open the plan.", "day");
+        }
+
+        @JavascriptInterface
+        public void speak(String text) {
+            runOnUiThread(() -> say(text));
+        }
+
+        @JavascriptInterface
+        public void share(String text) {
+            runOnUiThread(() -> start(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null), 9));
         }
 
         @JavascriptInterface

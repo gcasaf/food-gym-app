@@ -15,6 +15,9 @@ jobs:
       - run: bash android/build.sh
         env:
           VERSION: ${{ github.run_number }}
-      - run: gh release create "app-${{ github.run_number }}" android/out/food-gym.apk --title "Android app ${{ github.run_number }}" --notes "Food and gym for Android 8 or newer." --latest
+          KEY_PASS: ${{ secrets.APP_KEY_PASSWORD }}
+      - name: Release it, only when it carries the app's own key
+        if: hashFiles('android/out/own-key') != ''
+        run: gh release create "app-${{ github.run_number }}" android/out/food-gym.apk --title "Android app ${{ github.run_number }}" --notes "Food and gym for Android 8 or newer." --latest
         env:
           GH_TOKEN: ${{ github.token }}
