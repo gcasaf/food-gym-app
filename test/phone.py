@@ -42,10 +42,10 @@ def typed(t):adb('shell','input','text',t.replace(' ','%s'));time.sleep(1.5)
 def health():
     print('health screen',[n.get('text') for n in nodes() if n.get('text')][:14]);shot('5-health-ask')
     if not tap('Allow all',2):
-        for x in('Steps','Weight'):tap(x,1)
+        for x in('Steps','Weight','Exercise'):tap(x,1)
     tap('Allow',5,2) or tap('Next',3)
 if step=='first':
-    adb('shell','pm','grant',A,'android.permission.health.WRITE_STEPS');adb('shell','pm','grant',A,'android.permission.health.WRITE_WEIGHT')
+    adb('shell','pm','grant',A,'android.permission.health.WRITE_STEPS');adb('shell','pm','grant',A,'android.permission.health.WRITE_WEIGHT');adb('shell','pm','grant',A,'android.permission.health.WRITE_EXERCISE')
     print('seed',adb('shell','am','start','-n',A+'/.Seed').strip());time.sleep(6);print(adb('logcat','-d','-s','foodgym-seed')[-600:])
     U='content://com.android.calendar/';q="'?caller_is_syncadapter=true&account_name=t&account_type=LOCAL'"
     print(adb('shell',f"content insert --uri {U}calendars{q} --bind account_name:s:t --bind account_type:s:LOCAL --bind name:s:Work --bind calendar_displayName:s:Work --bind calendar_access_level:i:700 --bind ownerAccount:s:t --bind visible:i:1 --bind sync_events:i:1 --bind calendar_color:i:255"))

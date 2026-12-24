@@ -12,10 +12,13 @@ import android.health.connect.LocalTimeRangeFilter;
 import android.health.connect.ReadRecordsRequestUsingFilters;
 import android.health.connect.ReadRecordsResponse;
 import android.health.connect.TimeInstantRangeFilter;
+import android.health.connect.datatypes.ExerciseSessionRecord;
+import android.health.connect.datatypes.ExerciseSessionType;
 import android.health.connect.datatypes.StepsRecord;
 import android.health.connect.datatypes.WeightRecord;
 import android.os.OutcomeReceiver;
 import android.util.Log;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -28,10 +31,10 @@ import java.util.function.Consumer;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** Reads steps and weight of the last four weeks from Health Connect, which is part of Android 14 and newer. Writes nothing. */
+/** Reads steps, weight and workouts of the last four weeks from Health Connect, which is part of Android 14 and newer. Writes nothing. */
 @TargetApi(34)
 final class Health {
-    static final String[] ASK = {"android.permission.health.READ_STEPS", "android.permission.health.READ_WEIGHT"};
+    static final String[] ASK = {"android.permission.health.READ_STEPS", "android.permission.health.READ_WEIGHT", "android.permission.health.READ_EXERCISE"};
     private static final int DAYS = 28;
 
     private Health() {}
@@ -42,7 +45,7 @@ final class Health {
 
     static String state(Context context) {
         if (context.getSystemService(HealthConnectManager.class) == null) return "none";
-        return may(context, 0) || may(context, 1) ? "yes" : "ask";
+        return may(context, 0) || may(context, 1) || may(context, 2) ? "yes" : "ask";
     }
 
     static Intent settings(Context context) {
@@ -50,13 +53,13 @@ final class Health {
     }
 
     static void read(Context context, Consumer<String> done) {
-        steps(context, steps -> weight(context, kg -> {
+        steps(context, steps -> weight(context, kg -> workouts(context, ex -> {
             try {
-                done.accept(new JSONObject().put("steps", steps).put("kg", kg).toString());
+                done.accept(new JSONObject().put("steps", steps).put("kg", kg).put("ex", ex).toString());
             } catch (JSONException e) {
                 Log.w("foodgym", "health", e);
             }
-        }));
+        })));
     }
 
     /** One total for each day. Health Connect itself takes care of steps that both a phone and a watch counted. */
@@ -124,6 +127,46 @@ final class Health {
             });
         } catch (RuntimeException error) {
             Log.w("foodgym", "weight", error);
+            done.accept(days);
+        }
+    }
+
+    /** Minutes of recorded workouts for each day, without walks, runs and rides. */
+    private static void workouts(Context context, Consumer<JSONObject> done) {
+        JSONObject days = new JSONObject();
+        if (!may(context, 2)) {
+            done.accept(days);
+            return;
+        }
+        try {
+            ReadRecordsRequestUsingFilters<ExerciseSessionRecord> request = new ReadRecordsRequestUsingFilters.Builder<>(ExerciseSessionRecord.class)
+                    .setTimeRangeFilter(new TimeInstantRangeFilter.Builder().setStartTime(Instant.now().minus(DAYS, ChronoUnit.DAYS)).setEndTime(Instant.now()).build()).build();
+            context.getSystemService(HealthConnectManager.class).readRecords(request, direct(), new OutcomeReceiver<ReadRecordsResponse<ExerciseSessionRecord>, HealthConnectException>() {
+                @Override
+                public void onResult(ReadRecordsResponse<ExerciseSessionRecord> all) {
+                    for (ExerciseSessionRecord one : all.getRecords()) {
+                        switch (one.getExerciseType()) {
+                            case ExerciseSessionType.EXERCISE_SESSION_TYPE_WALKING:
+                            case ExerciseSessionType.EXERCISE_SESSION_TYPE_RUNNING:
+                            case ExerciseSessionType.EXERCISE_SESSION_TYPE_RUNNING_TREADMILL:
+                            case ExerciseSessionType.EXERCISE_SESSION_TYPE_BIKING:
+                                continue;
+                            default:
+                        }
+                        LocalDate day = one.getStartTime().atZone(ZoneId.systemDefault()).toLocalDate();
+                        put(days, day, Math.min(1440, days.optLong(day.toString()) + Duration.between(one.getStartTime(), one.getEndTime()).toMinutes()));
+                    }
+                    done.accept(days);
+                }
+
+                @Override
+                public void onError(HealthConnectException error) {
+                    Log.w("foodgym", "workouts", error);
+                    done.accept(days);
+                }
+            });
+        } catch (RuntimeException error) {
+            Log.w("foodgym", "workouts", error);
             done.accept(days);
         }
     }
