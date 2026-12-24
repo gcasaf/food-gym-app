@@ -16,8 +16,11 @@ jobs:
           keytool -genkeypair -keystore android/key.p12 -storetype PKCS12 -storepass "$KEY_PASS" -alias app -keyalg RSA -keysize 3072 -validity 100 -dname "CN=Test"
           cp test/Seed.java android/src/io/github/gcasaf/foodgym/ && cp android/AndroidManifest.xml /tmp/m.xml
           sed -i 's#    <queries>#    <uses-permission android:name="android.permission.health.WRITE_STEPS" /><uses-permission android:name="android.permission.health.WRITE_WEIGHT" /><uses-permission android:name="android.permission.health.WRITE_EXERCISE" />\n    <queries>#; s#        <receiver android:name=".Reminders"#        <activity android:name=".Seed" android:exported="true" />\n        <receiver android:name=".Reminders"#' android/AndroidManifest.xml
+          cp android/src/io/github/gcasaf/foodgym/Health.java /tmp/h.java
+          sed -i 's#^\( *\)done.accept(new JSONObject().put("steps"#\1Log.i("foodgym", "read " + steps + kg + ex);\n&#' android/src/io/github/gcasaf/foodgym/Health.java
+          grep -c '"read "' android/src/io/github/gcasaf/foodgym/Health.java
           VERSION=90 bash android/build.sh > build.log && tail -14 build.log && cp android/out/food-gym.apk old.apk
-          rm android/src/io/github/gcasaf/foodgym/Seed.java && cp /tmp/m.xml android/AndroidManifest.xml
+          cp /tmp/h.java android/src/io/github/gcasaf/foodgym/Health.java; rm android/src/io/github/gcasaf/foodgym/Seed.java && cp /tmp/m.xml android/AndroidManifest.xml
           VERSION=91 bash android/build.sh > build.log && cp android/out/food-gym.apk new.apk && ls android/out
       - name: Start a virtual phone and open the app
         run: |
