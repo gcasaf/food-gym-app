@@ -20,7 +20,7 @@ def tap(t,wait=2,scrolls=0,nth=0):
         p=find(t,nth)
         if p and p[1]<(2150 if scrolls else 2330):adb('shell','input','tap',*map(str,p));time.sleep(wait);print('tapped',t,p,flush=True);return True
         if i<scrolls:adb('shell','input','swipe','540','1500','540','800','400');time.sleep(1.5)
-    print('NOT FOUND',t,[n.get('text') or n.get('content-desc') for n in nodes() if n.get('text') or n.get('content-desc')][:25],flush=True);return False
+    print('NOT FOUND',t,[n.get('text') or n.get('content-desc') for n in nodes() if n.get('text') or n.get('content-desc')][:9],flush=True);return False
 def shot(n):open(f'shots/{n}.png','wb').write(adb('exec-out','screencap','-p',b=True))
 def notes():
     x=''.join(b for b in re.split(r'(?=NotificationRecord\()',adb('shell','dumpsys','notification','--noredact')) if 'pkg=io.github.gcasaf' in b[:200]);return re.findall(r'android\.(?:title|bigText)=\w+ \((.*?)\)\n',x)
@@ -40,10 +40,12 @@ def start(w=8):
 step=sys.argv[1]
 def typed(t):adb('shell','input','text',t.replace(' ','%s'));time.sleep(1.5)
 def health():
+    tap('Get started',6)
     print('health screen',[n.get('text') for n in nodes() if n.get('text')][:14]);shot('5-health-ask')
     if not tap('Allow all',2):
         for x in('Steps','Weight','Exercise'):tap(x,1)
-    tap('Allow',5,2) or tap('Next',3)
+    tap('Allow',6,2);print('after allow',[n.get('text') for n in nodes() if n.get('text')][:8]);shot('5b-health')
+    if find('Allow'):tap('Allow',5)
 if step=='first':
     adb('shell','pm','grant',A,'android.permission.health.WRITE_STEPS');adb('shell','pm','grant',A,'android.permission.health.WRITE_WEIGHT');adb('shell','pm','grant',A,'android.permission.health.WRITE_EXERCISE')
     print('seed',adb('shell','am','start','-n',A+'/.Seed').strip());time.sleep(6);print(adb('logcat','-d','-s','foodgym-seed')[-600:])
@@ -60,14 +62,14 @@ if step=='first':
 if step=='fold':
     for name,size,dens in(('cover','1248x1972','450'),('open','2448x1848','400')):
         adb('shell','wm','size',size);adb('shell','wm','density',dens);time.sleep(6);start(8)
-        for t in('Today','Week','Food','Gym'):tap(t,3);shot(f'f-{name}-{t}')
-        tap('Add something',4);typed('Call mum friday');shot(f'f-{name}-add');adb('shell','input','keyevent','BACK');time.sleep(1);adb('shell','input','keyevent','BACK');time.sleep(1)
+        for t in('day','week','shop','gym'):adb('shell','am','start','-n',A+'/.MainActivity','--es','tab',t);time.sleep(4);shot(f'f-{name}-{t}')
+        adb('shell','am','start','-n',A+'/.MainActivity','--es','tab','add');time.sleep(4);typed('Call mum friday');shot(f'f-{name}-add');adb('shell','input','keyevent','BACK');time.sleep(1);adb('shell','input','keyevent','BACK');time.sleep(1)
     adb('shell','wm','size','reset');adb('shell','wm','density','reset')
 if step=='ring':
     adb('root');time.sleep(5);adb('wait-for-device');adb('shell','settings','put','global','auto_time','0');adb('shell','setprop','persist.sys.timezone','Europe/Tallinn')
     start(6);adb('shell','input','keyevent','HOME');adb('shell','date','011509582027.00');adb('shell','am','broadcast','-a','android.intent.action.TIME_SET');time.sleep(3);print('date',adb('shell','date').strip(),'alarm',alarm())
     adb('shell','am','kill',A);print('process',adb('shell','pidof',A).strip() or 'not running')
-    for i in range(45):
+    for i in range(24):
         time.sleep(20);n=notes()
         if any('morning' in x.lower() for x in n):break
     print('after',adb('shell','date').strip(),notes());adb('shell','cmd','statusbar','expand-notifications');time.sleep(3);shot('16-reminder');tap('This morning',12);shot('17-opened');print('opened on:',[n.get('text') for n in nodes() if re.match('Today',n.get('text',''))])
