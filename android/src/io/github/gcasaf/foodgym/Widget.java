@@ -137,9 +137,12 @@ public class Widget extends AppWidgetProvider {
         views.setTextViewText(R.id.next, next);
         text(views, R.id.note, height > 150 ? note : "");
         int room = Math.max(0, (height - (note.isEmpty() ? 128 : 148)) / 32);
+        boolean timed = false;
+        for (int i = 0; i < rest.size() && i < room; i++) timed |= rest.get(i).minute >= 0;
         for (int i = 0; i < rest.size() && i < room; i++) {
             RemoteViews row = new RemoteViews(context.getPackageName(), R.layout.widget_row);
             row.setTextViewText(R.id.time, rest.get(i).time());
+            if (!timed) row.setViewVisibility(R.id.time, View.GONE); // Only things without a time: no empty column.
             row.setTextViewText(R.id.title, rest.get(i).title);
             views.addView(R.id.rows, row);
         }

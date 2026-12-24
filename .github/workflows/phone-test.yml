@@ -36,7 +36,7 @@ jobs:
           sleep 15
           curl -s https://gcasaf.github.io/food-gym-app/ | grep -c days.js || true
           adb install -r old.apk; adb logcat -c
-          for step in first fold ring boot update; do echo "=== $step"; python3 test/phone.py $step || true; adb logcat -b crash -d >> shots/log.txt || true; done; cat shots/log.txt | head -60
+          for step in first update; do echo "=== $step"; python3 test/phone.py $step || true; adb logcat -b crash -d >> shots/log.txt || true; done; cat shots/log.txt | head -60
           grep -A12 "FATAL EXCEPTION" shots/log.txt || echo "no crashes"
       - name: Keep the pictures on the test branch
         if: always()

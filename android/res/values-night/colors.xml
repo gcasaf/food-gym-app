@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <color name="head">#17328f</color>
+    <color name="bar">#121c42</color>
+    <bool name="light">false</bool>
     <color name="paper">#0b1230</color>
     <color name="ink">#e9eeff</color>
     <color name="soft">#a8b6e4</color>
