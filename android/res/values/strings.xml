@@ -1,2 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources><string name="app_name">Food and gym</string><color name="beet">#6b0f3b</color></resources>
+<resources>
+    <string name="app_name">Food and gym</string>
+    <string name="widget_name">Today</string>
+    <string name="widget_about">What comes next today: meals, gym, events and to-dos</string>
+    <string name="widget_next">Next</string>
+    <string name="widget_any">Any time</string>
+    <string name="widget_tomorrow">Tomorrow</string>
+    <string name="widget_free">Nothing more today</string>
+    <string name="widget_empty">Open the app once to fill this</string>
+    <string name="widget_add">Add something</string>
+    <color name="blue">#1c3fb5</color>
+    <color name="lemon">#ffd23f</color>
+    <color name="navy">#10204f</color>
+    <color name="paper">#ffffff</color>
+    <color name="ink">#10204f</color>
+    <color name="soft">#4b5a8a</color>
+</resources>

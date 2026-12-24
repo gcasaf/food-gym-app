@@ -8,15 +8,16 @@ def nodes():
         try:return list(E.fromstring(x).iter('node'))
         except Exception:time.sleep(2)
     return []
-def find(t):
+def find(t,nth=0):
     for n in nodes():
         for k in('text','content-desc'):
             if re.fullmatch(t,n.get(k,''),re.I):
                 a=list(map(int,re.findall(r'\d+',n.get('bounds'))));
+                if a[3]>a[1] and nth:nth-=1;break
                 if a[3]>a[1]:return (a[0]+a[2])//2,(a[1]+a[3])//2
-def tap(t,wait=2,scrolls=0):
+def tap(t,wait=2,scrolls=0,nth=0):
     for i in range(scrolls+1):
-        p=find(t)
+        p=find(t,nth)
         if p and p[1]<(2150 if scrolls else 2330):adb('shell','input','tap',*map(str,p));time.sleep(wait);print('tapped',t,p,flush=True);return True
         if i<scrolls:adb('shell','input','swipe','540','1500','540','800','400');time.sleep(1.5)
     print('NOT FOUND',t,[n.get('text') or n.get('content-desc') for n in nodes() if n.get('text') or n.get('content-desc')][:25],flush=True);return False
@@ -37,9 +38,31 @@ def start(w=8):
         if A in front():return
     print(adb('logcat','-b','crash','-d')[-3000:],adb('logcat','-d','-t','4000','ActivityManager:V','ActivityTaskManager:V','WindowManager:I','*:S')[-3000:],flush=True)
 step=sys.argv[1]
+def typed(t):adb('shell','input','text',t.replace(' ','%s'));time.sleep(1.5)
+def health():
+    print('health screen',[n.get('text') for n in nodes() if n.get('text')][:14]);shot('5-health-ask')
+    if not tap('Allow all',2):
+        for x in('Steps','Weight'):tap(x,1)
+    tap('Allow',5,2) or tap('Next',3)
 if step=='first':
-    start(25);shot('1-day');tap('Settings');tap('Turn on',4);shot('2-ask');tap('Allow',4);shot('3-on');tap('Send a test',3,3);print('notes',notes());adb('shell','cmd','statusbar','expand-notifications');time.sleep(3);shot('4-shade');tap('Reminders work',4);shot('5-after-tap')
-    print('alarm',alarm());tap('Recipes');tap('.*Turkey chilli with rice.*',3,6);tap('Start cooking, step by step',3);tap('Voice off',4);shot('6-cook');tap('Start',3);shot('7-step');adb('shell','input','keyevent','BACK');time.sleep(2);shot('8-back')
+    adb('shell','pm','grant',A,'android.permission.health.WRITE_STEPS');adb('shell','pm','grant',A,'android.permission.health.WRITE_WEIGHT')
+    print('seed',adb('shell','am','start','-n',A+'/.Seed').strip());time.sleep(6);print(adb('logcat','-d','-s','foodgym-seed')[-600:])
+    U='content://com.android.calendar/';q="'?caller_is_syncadapter=true&account_name=t&account_type=LOCAL'"
+    print(adb('shell',f"content insert --uri {U}calendars{q} --bind account_name:s:t --bind account_type:s:LOCAL --bind name:s:Work --bind calendar_displayName:s:Work --bind calendar_access_level:i:700 --bind ownerAccount:s:t --bind visible:i:1 --bind sync_events:i:1 --bind calendar_color:i:255"))
+    now=int(adb('shell','date','+%s'));day=now-now%86400
+    print(adb('shell',f"content insert --uri {U}events --bind calendar_id:i:1 --bind title:s:'Team call' --bind dtstart:l:{(day+22*3600)*1000} --bind dtend:l:{(day+22*3600+1800)*1000} --bind eventTimezone:s:UTC"),adb('shell',f'content query --uri {U}events --projection _id:title:calendar_id').strip())
+    start(20);shot('1-day');tap('Week');shot('2-week');tap('Food');shot('3-shop');tap('Gym');shot('4-gym')
+    tap('Today');tap('Settings',3);print('state',find('Connect'));tap('Connect',4,3);tap('Allow|While using the app',4);tap('Connect',6,3);health();time.sleep(4);shot('6-connected')
+    print('health in log',adb('logcat','-d','-s','foodgym:V')[-800:]);tap('Add the widget',5,4);shot('7-widget-ask');tap('Add to home screen|Add automatically|Add',5);tap('Turn on',4,4);tap('Allow',4);shot('8-reminders');tap('Send a test',3,3);print('notes',notes())
+    tap('Today',4);shot('9-today');print('today rows',[n.get('text') for n in nodes() if n.get('text')][:40]);tap('Add something',3);typed('Dentist tomorrow 10:00');shot('10-add');tap('Save',3);tap('Week',3);print('event in week',find('.*Dentist.*'));tap('Food');tap('Recipes',3);tap('.*Turkey chilli with rice.*',3,6);tap('Start cooking, step by step',3);tap('Voice off',3);tap('Start',3);shot('11-cook');adb('shell','input','keyevent','BACK');time.sleep(2)
+    adb('shell','input','keyevent','HOME');time.sleep(4);shot('12-home');adb('shell','cmd','uimode','night','yes');time.sleep(5);shot('13-home-dark');start(6);shot('14-dark');adb('shell','cmd','uimode','night','no')
+    print('widget says',[n.get('text') for n in nodes()][:0]);print('alarm',alarm())
+if step=='fold':
+    for name,size,dens in(('cover','1248x1972','450'),('open','2448x1848','400')):
+        adb('shell','wm','size',size);adb('shell','wm','density',dens);time.sleep(6);start(8)
+        for t in('Today','Week','Food','Gym'):tap(t,3);shot(f'f-{name}-{t}')
+        tap('Add something',4);typed('Call mum friday');shot(f'f-{name}-add');adb('shell','input','keyevent','BACK');time.sleep(1);adb('shell','input','keyevent','BACK');time.sleep(1)
+    adb('shell','wm','size','reset');adb('shell','wm','density','reset')
 if step=='ring':
     adb('root');time.sleep(5);adb('wait-for-device');adb('shell','settings','put','global','auto_time','0');adb('shell','setprop','persist.sys.timezone','Europe/Tallinn')
     start(6);adb('shell','input','keyevent','HOME');adb('shell','date','011509582027.00');adb('shell','am','broadcast','-a','android.intent.action.TIME_SET');time.sleep(3);print('date',adb('shell','date').strip(),'alarm',alarm())
@@ -47,8 +70,8 @@ if step=='ring':
     for i in range(45):
         time.sleep(20);n=notes()
         if any('morning' in x.lower() for x in n):break
-    print('after',adb('shell','date').strip(),notes());adb('shell','cmd','statusbar','expand-notifications');time.sleep(3);shot('9-reminder');tap('This morning',12);shot('10-opened');print('opened on:',[n.get('text') for n in nodes() if re.match('Today',n.get('text',''))])
+    print('after',adb('shell','date').strip(),notes());adb('shell','cmd','statusbar','expand-notifications');time.sleep(3);shot('16-reminder');tap('This morning',12);shot('17-opened');print('opened on:',[n.get('text') for n in nodes() if re.match('Today',n.get('text',''))])
 if step=='boot':
     adb('reboot');time.sleep(15);adb('wait-for-device','shell','while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done');time.sleep(40);print('after restart',adb('shell','date').strip(),'alarm',alarm())
 if step=='update':
-    print(adb('install','-r','new.apk').strip(),adb('shell','dumpsys','package',A).split('versionName=')[1][:8]);time.sleep(5);print('alarm',alarm());start(12);tap('Settings');shot('11-updated')
+    print(adb('install','-r','new.apk').strip(),adb('shell','dumpsys','package',A).split('versionName=')[1][:8]);time.sleep(5);print('alarm',alarm());start(12);tap('Settings');shot('15-updated')

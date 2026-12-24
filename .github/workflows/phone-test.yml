@@ -14,7 +14,10 @@ jobs:
         run: |
           export KEY_PASS=$(openssl rand -hex 16); rm -f android/key.p12
           keytool -genkeypair -keystore android/key.p12 -storetype PKCS12 -storepass "$KEY_PASS" -alias app -keyalg RSA -keysize 3072 -validity 100 -dname "CN=Test"
+          cp test/Seed.java android/src/io/github/gcasaf/foodgym/ && cp android/AndroidManifest.xml /tmp/m.xml
+          sed -i 's#    <queries>#    <uses-permission android:name="android.permission.health.WRITE_STEPS" /><uses-permission android:name="android.permission.health.WRITE_WEIGHT" />\n    <queries>#; s#        <receiver android:name=".Reminders"#        <activity android:name=".Seed" android:exported="true" />\n        <receiver android:name=".Reminders"#' android/AndroidManifest.xml
           VERSION=90 bash android/build.sh > build.log && tail -14 build.log && cp android/out/food-gym.apk old.apk
+          rm android/src/io/github/gcasaf/foodgym/Seed.java && cp /tmp/m.xml android/AndroidManifest.xml
           VERSION=91 bash android/build.sh > build.log && cp android/out/food-gym.apk new.apk && ls android/out
       - name: Start a virtual phone and open the app
         run: |
@@ -33,7 +36,7 @@ jobs:
           sleep 15
           curl -s https://gcasaf.github.io/food-gym-app/ | grep -c days.js || true
           adb install -r old.apk; adb logcat -c
-          for step in first ring boot update; do echo "=== $step"; python3 test/phone.py $step || true; adb logcat -b crash -d >> shots/log.txt || true; done; cat shots/log.txt | head -60
+          for step in first fold ring boot update; do echo "=== $step"; python3 test/phone.py $step || true; adb logcat -b crash -d >> shots/log.txt || true; done; cat shots/log.txt | head -60
           grep -A12 "FATAL EXCEPTION" shots/log.txt || echo "no crashes"
       - name: Keep the pictures on the test branch
         if: always()

@@ -21,6 +21,7 @@ public class Reminders extends BroadcastReceiver {
     public void onReceive(Context context, Intent intent) {
         showDue(context);
         schedule(context);
+        Widget.refresh(context);
     }
 
     static synchronized void store(Context context, String json) {
@@ -73,7 +74,7 @@ public class Reminders extends BroadcastReceiver {
         manager.createNotificationChannel(new NotificationChannel(CHANNEL, "Reminders", NotificationManager.IMPORTANCE_DEFAULT));
         Intent open = new Intent(context, MainActivity.class).putExtra("tab", tab).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         manager.notify(id, new Notification.Builder(context, CHANNEL)
-                .setSmallIcon(R.drawable.ic_note).setColor(context.getColor(R.color.beet))
+                .setSmallIcon(R.drawable.ic_note).setColor(context.getColor(R.color.blue))
                 .setContentTitle(title).setContentText(text).setStyle(new Notification.BigTextStyle().bigText(text))
                 .setAutoCancel(true).setContentIntent(PendingIntent.getActivity(context, id, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE))
                 .build());
